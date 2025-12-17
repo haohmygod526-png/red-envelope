@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紅包牆抽獎</title>
+
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #b30000;
+  margin: 0;
+  padding: 20px;
+  color: #fff;
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 10px;
+}
+
+input {
+  font-size: 18px;
+  padding: 10px;
+  width: 80%;
+  max-width: 300px;
+  border-radius: 6px;
+  border: none;
+}
+
+button {
+  margin-top: 15px;
+  font-size: 18px;
+  padding: 10px 20px;
+  border-radius: 6px;
+  border: none;
+  background: gold;
+  color: #b30000;
+  cursor: pointer;
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.envelope {
+  background: linear-gradient(#ff4d4d, #cc0000);
+  border-radius: 10px;
+  padding: 20px 0;
+  font-size: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.envelope.opened {
+  background: #fff;
+  color: #b30000;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧧 紅包牆抽獎</h1>
+
+<div id="app"></div>
+
+<script>
+const prizes = [
+  '現折 1000',
+  '4X6 四格相框',
+  '12 吋九宮格框',
+  'LOVE 框',
+  '5X7 吋旋轉桌框'
+];
+
+const app = document.getElementById('app');
+
+// 讀取已抽過的號碼
+let drawnPhones = JSON.parse(localStorage.getItem('drawnPhones') || '{}');
+
+// 初始畫面
+showPhoneInput();
+
+function showPhoneInput() {
+  app.innerHTML = `
+    <p>請輸入手機號碼</p>
+    <input id="phone" placeholder="例如 0912345678" />
+    <br>
+    <button onclick="submitPhone()">開始抽獎</button>
+  `;
+}
+
+function submitPhone() {
+  const phone = document.getElementById('phone').value.trim();
+
+  if (!phone) {
+    alert('請輸入手機號碼');
+    return;
+  }
+
+  if (drawnPhones[phone]) {
+    app.innerHTML = `
+      <p>📌 此手機號碼已抽過</p>
+      <p>抽中獎項：<strong>${drawnPhones[phone]}</strong></p>
+    `;
+    return;
+  }
+
+  showWall(phone);
+}
+
+function showWall(phone) {
+  app.innerHTML = `
+    <p>請選一個紅包</p>
+    <div class="wall" id="wall"></div>
+  `;
+
+  const wall = document.getElementById('wall');
+
+  for (let i = 0; i < 25; i++) {
+    const env = document.createElement('div');
+    env.className = 'envelope';
+    env.innerText = '紅包';
+
+    env.onclick = () => {
+      if (env.classList.contains('opened')) return;
+
+      // 隨機獎項
+      const prize = prizes[Math.floor(Math.random() * prizes.length)];
+      env.classList.add('opened');
+      env.innerText = prize;
+
+      // 存 localStorage
+      drawnPhones[phone] = prize;
+      localStorage.setItem('drawnPhones', JSON.stringify(drawnPhones));
+
+      // 寫入 Google 試算表（換成你的網址）
+      fetch('YOUR_SCRIPT_URL', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          phone: phone,
+          prize: prize
+        })
+      });
+
+      // 顯示抽獎結果
+      setTimeout(() => {
+        app.innerHTML = `
+          <h2>🎉 抽獎完成</h2>
+          <p>你抽中了：</p>
+          <h1>${prize}</h1>
+        `;
+      }, 800);
+    };
+
+    wall.appendChild(env);
+  }
+}
+</script>
+
+</body>
+</html>
